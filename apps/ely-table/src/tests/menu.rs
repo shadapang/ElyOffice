@@ -412,3 +412,64 @@ fn format_cells_opens_a_folded_right_panel() {
         .expect("the window lives");
     assert!(shown(&mut cx), "Format Cells opens it");
 }
+
+#[test]
+fn header_menus_fit_selected_columns_and_rows() {
+    let dir = tempfile::tempdir().expect("a temp dir");
+    let mut cx = TestAppContext::single();
+    let Some((_window, book)) = super::book(&mut cx, dir.path()) else {
+        eprintln!("SKIP: no LOK build");
+        return;
+    };
+    cx.update(|cx| {
+        ely_gpui_component::init_for_tests(cx);
+        Theme::update(cx, |theme| theme.reduced_motion = true);
+    });
+    open(&mut cx, &book);
+    settle(&cx, |app| {
+        book.read(app)
+            .active_tab()
+            .is_some_and(|tab| tab.extra.geometry.rows.count() > 0)
+    });
+    let window = cx.add_window(|_, _| Host(book.clone()));
+    let mut shown = VisualTestContext::from_window(window.into(), &cx);
+    let width = |cx: &TestAppContext| {
+        cx.update(|app| {
+            book.read(app)
+                .active_tab()
+                .expect("a tab")
+                .extra
+                .geometry
+                .columns
+                .size(0)
+        })
+    };
+
+    let a = spot(&mut shown, &book, 0, 0, Some(true));
+    right_click(&mut shown, &book, a, columns);
+    assert!(
+        on(&mut shown, &book, Pick::FitColumns),
+        "fit column width is offered"
+    );
+    let before = width(&cx);
+    choose(&mut shown, &book, Pick::FitColumns);
+    settle(&cx, |app| {
+        book.read(app)
+            .active_tab()
+            .is_some_and(|tab| tab.extra.geometry.columns.size(0) != before)
+    });
+
+    let row1 = spot(&mut shown, &book, 0, 0, Some(false));
+    right_click(&mut shown, &book, row1, rows);
+    assert!(
+        on(&mut shown, &book, Pick::FitRows),
+        "fit row height is offered"
+    );
+    choose(&mut shown, &book, Pick::FitRows);
+    super::data::quiet(&cx, &book);
+    assert_eq!(
+        cells(&mut cx, &book, "A1"),
+        "Name",
+        "fitting a row keeps its text"
+    );
+}
