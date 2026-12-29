@@ -62,6 +62,8 @@ pub enum Pick {
     Format,
     RowHeight,
     ColumnWidth,
+    FitRows,
+    FitColumns,
     HideRows,
     ShowRows,
     HideColumns,
@@ -130,6 +132,7 @@ const ROWS: &[Entry<Pick>] = &[
     Entry::Row(Pick::Clear),
     Entry::Line,
     Entry::Row(Pick::RowHeight),
+    Entry::Row(Pick::FitRows),
     Entry::Row(Pick::HideRows),
     Entry::Row(Pick::ShowRows),
 ];
@@ -141,6 +144,7 @@ const COLUMNS: &[Entry<Pick>] = &[
     Entry::Row(Pick::Clear),
     Entry::Line,
     Entry::Row(Pick::ColumnWidth),
+    Entry::Row(Pick::FitColumns),
     Entry::Row(Pick::HideColumns),
     Entry::Row(Pick::ShowColumns),
 ];
@@ -174,6 +178,8 @@ impl menu::Pick for Pick {
             Pick::Format => ("table.menu.format", ".uno:FormatCellDialog"),
             Pick::RowHeight => ("table.cells.row_height", ".uno:RowHeight"),
             Pick::ColumnWidth => ("table.cells.column_width", ".uno:ColumnWidth"),
+            Pick::FitRows => ("table.cells.fit_rows", ".uno:SetOptimalRowHeight"),
+            Pick::FitColumns => ("table.cells.fit_columns", ".uno:SetOptimalColumnWidth"),
             Pick::HideRows => ("table.cells.hide_rows", ".uno:HideRow"),
             Pick::ShowRows => ("table.cells.show_rows", ".uno:ShowRow"),
             Pick::HideColumns => ("table.cells.hide_columns", ".uno:HideColumn"),
@@ -343,6 +349,8 @@ impl Book {
             }
             Pick::RowHeight => return self.ask_size(false, cx),
             Pick::ColumnWidth => return self.ask_size(true, cx),
+            Pick::FitRows => ("rows.optimal", &["0"]),
+            Pick::FitColumns => ("columns.optimal", &["0"]),
             Pick::Format => {
                 ely_ui::settings::panels::show(false, true, cx);
                 return cx.notify();
